@@ -7,9 +7,10 @@ service cloud.firestore {
     function listPath(id) { return /databases/$(database)/documents/lists/$(id); }
     function invitePath(code) { return /databases/$(database)/documents/invites/$(code); }
     function member(id) { return signed() && uid() in get(listPath(id)).data.memberIds; }
+    function active(id) { return get(listPath(id)).data.get('deleting', false) == false; }
     function owner(id) { return signed() && get(listPath(id)).data.owner == uid(); }
     function validList(d) {
-      return d.keys().hasAll(['name','owner','memberIds','members','categories','createdAt','lastInvite','inviteEpoch']) && d.keys().hasOnly(['name','owner','memberIds','members','categories','createdAt','lastInvite','inviteEpoch'])
+      return d.keys().hasAll(['name','owner','memberIds','members','categories','createdAt','lastInvite','inviteEpoch']) && d.keys().hasOnly(['name','owner','memberIds','members','categories','createdAt','lastInvite','inviteEpoch','deleting']) && d.get('deleting', false) is bool
         && d.name is string && d.name.size() > 0 && d.name.size() <= 80
         && d.owner is string && d.memberIds is list && d.memberIds.size() > 0 && d.memberIds.size() <= 50
         && d.memberIds.size() == d.memberIds.toSet().size() && d.members is map
@@ -47,38 +48,74 @@ service cloud.firestore {
       allow get, list: if signed() && uid() in resource.data.memberIds;
       allow create: if signed() && validList(request.resource.data) && request.resource.data.owner == uid()
         && request.resource.data.memberIds == [uid()] && request.resource.data.members[uid()] == email()
-        && request.resource.data.createdAt == request.time && request.resource.data.lastInvite == '' && request.resource.data.inviteEpoch == 0;
-      allow update: if signed() && validList(request.resource.data) && (ownerChanges() || leaving()
-        || (uid() in resource.data.memberIds && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['categories'])) || joining(id));
-      allow delete: if false;
+        && request.resource.data.createdAt == request.time && request.resource.data.lastInvite == '' && request.resource.data.inviteEpoch == 0 && request.resource.data.get('deleting',false) == false;
+      allow update: if signed() && validList(request.resource.data) && (
+        (resource.data.get('deleting',false) == false && request.resource.data.get('deleting',false) == false &&
+          (ownerChanges() || leaving() || transfer() ||
+            (uid() in resource.data.memberIds && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['categories'])) || joining(id)))
+        || (resource.data.owner == uid() && resource.data.get('deleting',false) == false && request.resource.data.deleting == true && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deleting'])));
+      function transfer() {
+        return resource.data.owner == uid() && request.resource.data.owner != uid()
+          && request.resource.data.owner in resource.data.memberIds
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['owner','inviteEpoch'])
+          && request.resource.data.inviteEpoch == resource.data.inviteEpoch + 1;
+      }
+      allow delete: if signed() && resource.data.owner == uid() && resource.data.get('deleting',false) == true;
       match /items/{itemId} {
         function validItem(d) {
           return d.keys().hasAll(['name','category','qty','unit','note','favorite','status','updatedAt','updatedBy'])
-            && d.keys().hasOnly(['name','category','qty','unit','note','favorite','status','updatedAt','updatedBy'])
+            && d.keys().hasOnly(['name','category','qty','unit','note','favorite','status','updatedAt','updatedBy','tags','masterId','cartQty','cartUnit','cartNote'])
+            && validExtra(d)
             && d.name is string && d.name.size() > 0 && d.name.size() <= 100
             && d.category is string && d.category.size() > 0 && d.category.size() <= 60
             && d.qty is string && d.qty.size() > 0 && d.qty.size() <= 24
             && d.unit is string && d.unit.size() <= 20 && d.note is string && d.note.size() <= 300
             && d.favorite is bool && d.status in [0,1,2] && d.updatedAt == request.time && d.updatedBy == email();
         }
-        allow read: if member(id);
-        allow create, update: if member(id) && validItem(request.resource.data);
-        allow delete: if member(id);
+        allow read: if member(id) && (active(id) || owner(id));
+        allow create, update: if member(id) && active(id) && validItem(request.resource.data);
+        allow delete: if member(id) && (active(id) || owner(id));
       }
     }
     match /invites/{code} {
-      allow get: if signed() && (resource.data.owner == uid() || resource.data.email == email());
-      allow list: if signed() && resource.data.owner == uid();
+      allow get: if signed() && (resource.data.owner == uid() || resource.data.email == email() || owner(resource.data.listId));
+      allow list: if signed() && (resource.data.owner == uid() || owner(resource.data.listId));
       allow create: if signed() && code.size() == 20
         && request.resource.data.keys().hasAll(['email','listId','listName','owner','createdAt','epoch'])
         && request.resource.data.keys().hasOnly(['email','listId','listName','owner','createdAt','epoch'])
         && request.resource.data.email is string && request.resource.data.email.size() <= 254
         && request.resource.data.listId is string && request.resource.data.listName is string && request.resource.data.listName.size() <= 80
-        && request.resource.data.owner == uid() && request.resource.data.createdAt == request.time && owner(request.resource.data.listId) && request.resource.data.epoch == get(listPath(request.resource.data.listId)).data.inviteEpoch;
+        && request.resource.data.owner == uid() && request.resource.data.createdAt == request.time && owner(request.resource.data.listId) && active(request.resource.data.listId) && request.resource.data.epoch == get(listPath(request.resource.data.listId)).data.inviteEpoch;
       allow update: if false;
-      allow delete: if signed() && (resource.data.owner == uid() || (resource.data.email == email()
+      allow delete: if signed() && (resource.data.owner == uid() || owner(resource.data.listId) || (resource.data.email == email()
         && uid() in getAfter(listPath(resource.data.listId)).data.memberIds
         && getAfter(listPath(resource.data.listId)).data.lastInvite == code));
+    }
+    function validExtra(d) {
+      return d.get('tags',[]) is list && d.get('tags',[]).size() <= 40
+        && d.get('masterId','') is string && d.get('masterId','').size() <= 100
+        && d.get('cartQty','1') is string && d.get('cartQty','1').size() > 0 && d.get('cartQty','1').size() <= 24
+        && d.get('cartUnit','') is string && d.get('cartUnit','').size() <= 20
+        && d.get('cartNote','') is string && d.get('cartNote','').size() <= 300;
+    }
+    match /masters/{userId} {
+      allow read, delete: if signed() && uid() == userId;
+      allow create, update: if signed() && uid() == userId && request.resource.data.keys().hasOnly(['categories'])
+        && request.resource.data.categories is list && request.resource.data.categories.size() > 0 && request.resource.data.categories.size() <= 60
+        && request.resource.data.categories.size() == request.resource.data.categories.toSet().size();
+      match /items/{itemId} {
+        function validMaster(d) {
+          return d.keys().hasAll(['name','category','qty','unit','note','favorite','tags','updatedAt','updatedBy'])
+            && d.keys().hasOnly(['name','category','qty','unit','note','favorite','tags','masterId','updatedAt','updatedBy'])
+            && d.name is string && d.name.size() > 0 && d.name.size() <= 100
+            && d.category is string && d.category.size() > 0 && d.category.size() <= 60
+            && d.qty is string && d.qty.size() > 0 && d.qty.size() <= 24
+            && d.unit is string && d.unit.size() <= 20 && d.note is string && d.note.size() <= 300
+            && d.favorite is bool && validExtra(d) && d.updatedAt == request.time && d.updatedBy == email();
+        }
+        allow read, delete: if signed() && uid() == userId;
+        allow create, update: if signed() && uid() == userId && validMaster(request.resource.data);
+      }
     }
     match /{document=**} { allow read, write: if false; }
   }

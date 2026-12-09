@@ -1,7 +1,7 @@
-const CACHE='handleliste-1.0.0';
+const CACHE='handleliste-1.1.0';
 const local=['./','./index.html','./style.css','./app.js','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 const base='https://www.gstatic.com/firebasejs/13.4.0/';
 const sdk=['firebase-app.js','firebase-auth.js','firebase-firestore.js'].map(x=>base+x);
-self.addEventListener('install',event=>event.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(local);await Promise.allSettled(sdk.map(u=>c.add(u)));await self.skipWaiting()})()));
+self.addEventListener('install',event=>event.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(local.map(path=>new Request(new URL(path,self.registration.scope),{cache:"reload"})));await Promise.allSettled(sdk.map(u=>c.add(u)));await self.skipWaiting()})()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{await Promise.all((await caches.keys()).filter(k=>k.startsWith('handleliste-')&&k!==CACHE).map(k=>caches.delete(k)));await self.clients.claim()})()));
 self.addEventListener('fetch',event=>{const r=event.request,u=new URL(r.url);if(r.method!=='GET')return;const own=u.origin===self.location.origin&&u.pathname.startsWith(new URL(self.registration.scope).pathname);const firebase=u.origin==='https://www.gstatic.com'&&u.pathname.startsWith('/firebasejs/13.4.0/');if(!own&&!firebase)return;if(r.mode==='navigate'){event.respondWith((async()=>{try{const res=await fetch(r);if(res.ok)return res;throw Error('navigation')}catch{return await caches.match('./index.html')||Response.error()}})());return}event.respondWith((async()=>{const cached=await caches.match(r);if(cached)return cached;const response=await fetch(r);if(response.ok&&(firebase||local.some(p=>new URL(p,self.registration.scope).pathname===u.pathname))){const c=await caches.open(CACHE);await c.put(r,response.clone())}return response})())});

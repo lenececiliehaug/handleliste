@@ -1,54 +1,49 @@
-# Handleliste – versjon 1.0
+# Handleliste 1.1.0 – oppgradering
 
-Mobiltilpasset PWA med Firebase Authentication og Cloud Firestore. Konfigurert for prosjektet `handleliste-68989`. Ingen npm, server, bygging eller Firebase Hosting er nødvendig.
+Appen er tilpasset det eksisterende Firebase-prosjektet `handleliste-68989` og GitHub Pages. Du skal ikke opprette et nytt prosjekt eller en ny database. Les gjennom testlisten før du inviterer flere brukere.
 
-## 1. Publiser sikkerhetsreglene (steg 5)
+## 1. Oppdater sikkerhetsreglene først
 
-1. Gå til https://console.firebase.google.com/project/handleliste-68989/firestore/databases/-default-/rules
-2. Åpne `firestore.rules` i et tekstprogram. Kopier hele innholdet.
-3. Erstatt de eksisterende reglene i Firebase, og trykk **Publish**. Ikke aktiver testmodus eller åpne alle dokumenter.
-4. Hvis Firebase viser en regel-/syntaksfeil, ikke løs den ved å åpne tilgangen. Be om hjelp og oppgi feilen.
+1. Ta vare på en kopi av dagens `firestore.rules` (versjon 1.0), og gjerne en sikkerhetskopi av viktige data. GitHub-versjonshistorikk er ikke en sikkerhetskopi av Firestore-data.
+2. Åpne https://console.firebase.google.com/project/handleliste-68989/firestore/databases/-default-/rules
+3. Erstatt hele regelsettet med innholdet i den nye `firestore.rules` og trykk **Publish**. Hvis Firebase avviser reglene, ikke gjør databasen åpen; behold de gamle reglene og oppgi feilmeldingen.
+4. Regler er laget for å akseptere både eksisterende dokumenter og de nye feltene. Masterdata kan bare leses og endres av brukeren selv. Listeeier kan endre navn, overføre eierskap og starte sletting. Vanlige medlemmer kan forlate listen og samarbeide om varer.
 
-Reglene krever bekreftet e-post, medlemskap i liste, og engangsinvitasjon knyttet til mottakerens e-post. Eier kan fjerne medlemmer. Alle gamle invitasjoner til listen blir ugyldige når eier fjerner et medlem; opprett nye hvis nødvendig. Listeeier kan ikke slettes eller forlate listen i versjon 1.0. Permanent sletting av en hel liste og konto er ikke implementert.
+## 2. Oppdater GitHub Pages
 
-## 2. Publiser appen via GitHub Pages
+1. Pakk ut ZIP-filen. Åpne eksisterende repository på https://github.com/lenececiliehaug/handleliste
+2. Velg Code → Add file → Upload files. Erstatt disse fire filene i roten av repositoryet: `index.html`, `app.js`, `style.css`, `sw.js`. Ikonene og manifestet er uendret og trenger ikke erstattes. Du kan også laste opp `CHANGELOG.md` og `README.md` som dokumentasjon. `firestore.rules` publiseres i Firebase, ikke via GitHub Pages.
+3. Commit med beskrivelsen `Release 1.1.0`. Bruk eksisterende main-branch og Pages-oppsett.
+4. Åpne https://lenececiliehaug.github.io/handleliste/ og kontroller at versjonsnummeret nederst på siden er 1.1.0. Lukk appen og åpne på nytt, eventuelt last inn siden på nytt. Sørg for at alle samarbeidende brukere har ny versjon før aktiv bruk; v1.0 kan fortsatt skrive de gamle standardfeltene. Ikke slett lokal cache mens det ligger usynkroniserte endringer i appen.
 
-1. Opprett et nytt repository, f.eks. `handleliste`, på GitHub. Bruk et separat repo fra Fortis.
-2. Pakk ut ZIP-filen. Last opp innholdet (ikke selve ZIP-filen eller den ytre mappen): `index.html`, `style.css`, `app.js`, `sw.js`, `manifest.webmanifest`, `icon-192.png`, `icon-512.png`. Du kan også legge med README og reglene som dokumentasjon, men Pages trenger dem ikke.
-3. Commit filene til `main`. Velg **Settings → Pages → Build and deployment → Deploy from a branch → main → / (root) → Save**. Et offentlig repository fungerer med gratis GitHub Pages; kildekoden er da offentlig. Firebase-klientkonfigurasjonen er offentlig av design, ikke en administrativ nøkkel. Beskytt data med reglene.
-4. Åpne publiseringslenken som GitHub viser, vanligvis `https://BRUKERNAVN.github.io/handleliste/`.
-5. Gå til https://console.firebase.google.com/project/handleliste-68989/authentication/settings og velg **Authorized domains**. Legg til `BRUKERNAVN.github.io` (uten https:// og uten /handleliste/). Email/Password skal allerede være aktivert.
-6. Bruk helst HTTPS-lenken fra GitHub ved første gangs bruk. Å åpne index.html som lokal fil er ikke en støttet måte å kjøre appen på.
+## 3. Slik bruker du nye funksjoner
 
-## 3. Første gangs bruk
+- **Mitt master-vareutvalg:** Velg knappen fra oversikten over handlelister. Opprett fra en eksisterende liste du allerede har tilpasset. Alternativt: velg standardutvalg eller tom master. I listeinnstillinger kan du lagre vareutvalget i master (slå sammen, med valgfri oppdatering av eksisterende varer).
+- **Ny handleliste:** Velg master som utgangspunkt (forhåndsvalgt når den finnes), eksisterende liste, standardutvalg eller tomt utvalg. Ved kopiering fra eksisterende liste kan du også kopiere aktive innkjøp. Medlemmer og invitasjoner kopieres aldri.
+- **Oppdater fra master:** Eieren kan velge manglende varer, vareinformasjon, kategorier, favoritter og tags. Ingen varer slettes automatisk. Aktive innkjøpsverdier beholdes.
+- **Handlekurv:** Rediger antall, enhet og kommentar i Handleliste. Standardverdier redigeres i Vareutvalg. Nye valg starter med standardverdiene. Fjerning fra handlekurven nullstiller innkjøpsverdier, men beholder varen i utvalget.
+- **Tags:** Legg til komma-separerte tags under redigering av en vare. Søk på en tag eller bruk tagfilteret. Velg minst én eller alle valgte tags. «Legg til alle treff» legger til bare varer som ikke allerede er valgt. Under Administrer flere varer kan du legge samme tag på flere varer. Under listeinnstillinger eller master kan du endre navn på en tag eller fjerne den fra alle varer.
+- **Massesletting:** I Vareutvalg eller master velger du Administrer flere varer. Marker enkeltvarer, kategori eller alle synlige søkeresultater. Bekreft sletting; ordinær sletting påvirker den aktive listen, ikke andre lister eller master.
+- **Listeinnstillinger:** Endre navn (eier), kopier liste, inviter/fjern medlemmer (eier), overfør eierskap (eier), forlat liste (medlem), slett liste (eier). Ved overføring er tidligere eier fortsatt medlem; gamle invitasjoner blir ugyldige. Ved sletting må du skrive SLETT. Listen låses først, deretter slettes varer og invitasjoner i grupper før selve listen slettes. Hvis forbindelsen brytes underveis, åpne listen og velg Innstillinger for å fullføre slettingen. Masteren påvirkes ikke.
 
-- Opprett konto og åpne bekreftelseslenken i e-posten fra Firebase. Sjekk søppelpost hvis nødvendig. Gå tilbake til appen og trykk «Jeg har bekreftet e-posten».
-- Opprett en liste, f.eks. Familien. Kryss av for ferdig vareutvalg om ønskelig.
-- Velg varer fra Vareutvalg, rediger antall/enhet og kommentar via mengdeknappen, marker favoritter med stjerne. I Handleliste betyr avkrysning at varen er handlet. Ferdighandlede varer kan skjules eller fjernes fra den aktive listen, men beholdes i vareutvalget.
-- Åpne Innstillinger → Inviter medlem. Skriv inn personens e-postadresse, opprett invitasjon og del lenken via ønsket kanal. Invitasjonen sendes ikke automatisk fra Firebase.
-- Mottakeren registrerer seg med samme e-post, bekrefter den, og åpner lenken eller limer den inn under «Bli med». Etter at den er brukt én gang, slettes invitasjonen.
-- På iPhone: åpne appen i Safari → Del → Legg til på Hjem-skjerm. På Android: nettlesermeny → Installer / Legg til på startskjermen.
+## 4. Kontroll etter publisering – test på egne testlister
 
-## 4. Testing før du deler appen
+- Logg inn som eksisterende bruker; kontroller at tidligere handlelister og varer er tilgjengelige.
+- Velg en eksisterende vare med standardantall 1; sett innkjøpsantall til 3. Kontroller at standardantallet fremdeles er 1. Fjern og velg varen igjen; 1 skal brukes.
+- Opprett master fra en eksisterende liste; opprett deretter en ny liste fra master. Kontroller kategorier, tags, favoritter og standardverdier. Ingen varer skal være aktive ved vanlig kopiering.
+- Legg til tags på flere varer; søk, filtrer og legg alle treff i handlekurven. Allerede valgte varer skal ikke få nytt antall.
+- Slett flere testvarer fra master og kontroller at andre lister er uendret. Slett flere fra en testliste og kontroller at master beholdes.
+- Endre master og oppdater en eksisterende testliste. Kontroller at aktive innkjøpsverdier beholdes. Test kopiering med og uten aktiv handlekurv.
+- Test to bekreftede brukerkontoer. Kontroller at ikke-eier ikke kan endre navn, overføre eierskap eller slette listen, og at bare eier kan oppdatere delt liste fra master i brukergrensesnittet. Kontroller at en annen bruker ikke kan lese eller endre din master.
+- Inviter en bruker. Test eierskapsoverføring, avvisning av gamle invitasjoner, åpne invitasjoner for ny eier og at tidligere eier kan forlate listen. Slett en delt testliste som eier og sjekk i Firestore at varer og invitasjoner er borte. Prøv også å slette en liste med en ubrukt invitasjon.
+- Test offline ved å åpne en liste på nett, koble fra og markere varer, og deretter koble til og verifisere synkronisering. Masteradministrasjon, opprettelse/kopiering, masseendringer, sletting av lister, eierskapsoverføring og invitasjoner krever nett. Vanlige vare- og innkjøpsendringer bruker eksisterende Firestore-cache.
 
-- Test med to forskjellige bekreftede kontoer og to nettlesere/enheter.
-- Opprett en liste med konto A, legg til en vare. Inviter konto B. Kontroller at B kan bli med og at begge ser avkrysning, antall og kommentar endres.
-- Opprett en separat liste med konto B. Kontroller at A ikke ser den. Invitasjoner skal avvises dersom feil e-post brukes, og en brukt invitasjon skal ikke kunne brukes på nytt.
-- Fjern B fra listen som eier A. B skal ikke kunne hente nye data eller skrive til listen. Allerede bufrede data kan finnes lokalt; tilgangsfjerning kan ikke slette kopier som allerede er mottatt av en annen enhet.
-- Test offline: Åpne en liste mens du er online, last appen på nytt online minst én gang slik at service worker kan cache app og Firebase-moduler. Slå på flymodus, kryss av en vare, og slå på nett. Kontroller synkronisering på den andre enheten. Førstegangsinnlogging, listeopprettelse og invitasjoner krever nett. Offline-støtte avhenger av nettleserens lagringsstøtte.
-- Appen lagrer data i nettleserens lokale cache. Bruk personlig enhet; ved utlogging forsøker appen å tømme Firestore-cache. Hvis den ikke kan tømmes (f.eks. andre faner), slett nettstedsdata manuelt.
-- Hold Spark-abonnementet hvis du vil unngå automatisk fakturering. Tjenesten kan bli begrenset hvis gratiskvotene overskrides.
+## 5. Datamodell og avgrensninger
 
-## 5. Teknisk oversikt
-
-- `lists/{listId}`: navn, eier, medlemmer, kategorier og invitasjonsversjon.
-- `lists/{listId}/items/{itemId}`: varenavn, kategori, mengde, enhet, kommentar, favoritt, status (0 = ikke valgt, 1 = valgt, 2 = handlet), siste endrer og tidspunkt.
-- `invites/{code}`: mottaker, liste, eier, opprettelsestid og versjon. Aksept oppdaterer medlemskap og sletter invitasjonen i én atomisk batch.
-- Hver vare er et selvstendig dokument. Feltvise endringer reduserer risiko for overskriving; to samtidige endringer av samme felt følger Firestores siste-skriving-vinner-prinsipp.
-- Kategorier kan legges til, fjernes når de er tomme og sorteres. Opprett en ny kategori og flytt varer individuelt hvis kategorinavn skal endres.
-- Appen har ingen Analytics og sender ikke invitasjonsmail automatisk. E-postverifisering og passordreset sendes av Firebase Authentication.
-- Ved oppdatering av filer: øk cacheversjonen i `sw.js` for å distribuere nye appressurser.
-
-## Status
-
-Førsteversjon. JavaScript er syntakskontrollert. Brukergrensesnittet er testet i Chromium med en simulert backend: varevalg, antall, kommentar, avkrysning, skjuling, fjerning, ny vare og generering av invitasjonslenke. Firebase-prosjektet ditt er ikke tilgjengelig for direkte testing fra ChatGPT. Sikkerhetsreglene må publiseres og integrasjonen testes med reelle brukere før bred deling. Se spesielt testlisten over.
+- `lists/{listId}/items/{itemId}` beholdes. `qty`, `unit`, `note` er standardverdier. `cartQty`, `cartUnit`, `cartNote` er valgfrie innkjøpsfelter, og `status` er eksisterende valgt/handlet-status. `tags` er en liste med inntil 40 tags per vare. `masterId` brukes til å matche kopierte varer, med navn og kategori som reserve.
+- `masters/{uid}` og `masters/{uid}/items/{itemId}` er nye, private masterdata. Kategorinavn og tags er foreløpig tekstverdier, ikke separate ID-tabeller, for å unngå en omfattende migrering. Tags oppstår når de tildeles varer. Varer sorteres alfabetisk innenfor kategorier.
+- Eksisterende varer uten innkjøpsfelter bruker gamle standardverdier som utgangspunkt. Historiske standardantall som allerede ble overskrevet i v1.0 kan ikke rekonstrueres automatisk. Ingen global datamigrering kjøres.
+- Kopiering, masteroppdatering og massesletting skjer i grupper på 15 dokumenter. Ved avbrudd kan en handling bli delvis utført; kontroller innholdet før du gjentar. Samtidige endringer kan gi siste-skriving-vinner på samme felt.
+- Sletting av hele listen gjøres fra klienten i Spark-planen, med lås og mulighet for å fullføre. Firestore-reglene kan ikke bevise at alle underdokumenter er slettet før en eier sletter foreldredokumentet direkte via API. En strengt serverstyrt, garantert rekursiv opprydding krever en separat betrodd backend. Normal appflyt sletter varer og invitasjoner først.
+- Listeeierens masterimport er begrenset i UI; generelle skriveprivilegier for medlemmer på listevarer beholdes for samarbeid. Regler håndhever eierskap på navn, medlemsstyring, overføring og listesletting. Masterdata er personlige.
+- Firebase-prosjektet er ikke endret av denne leveransen. JS og service worker er syntakskontrollert. Sentrale UI-flyter er testet i Chromium ved å injisere en simulert Firebase-backend (antall, tagfilter, masterkopiering, massesletting, navneendring, eierskapsoverføring, forlate og sletting). Reelle Firestore-regler, samtidighet, nettverks- og offline-synkronisering er ikke testet mot et faktisk prosjekt eller en emulator. Test sikkerhetsregler med to kontoer og bruk testlister først.
